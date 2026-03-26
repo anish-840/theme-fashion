@@ -1,0 +1,223 @@
+{%- assign block_settings = block.settings -%}
+<div
+  id="ProductInformation-{{ section.id }}"
+  class="
+    product-details
+    custom-image-style-layout
+    {% if block_settings.sticky_details_desktop %} sticky-content--desktop{% endif %}
+    {% if block_settings.height == 'fill' -%} full-height--desktop{% endif -%}
+  "
+  style="--details-position: {{ block_settings.details_position }};"
+  data-testid="product-information-details"
+>
+  {% capture children %}
+    {% content_for 'blocks' %}
+  {% endcapture %}
+
+  {% render 'group', children: children, settings: block_settings, shopify_attributes: block.shopify_attributes %}
+</div>
+
+{% stylesheet %}
+  @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif&display=swap');
+
+  /* 1. MAIN CONTAINER - PADDING FROM IMAGE */
+  .custom-image-style-layout {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    text-align: left;
+    padding-left: 60px !important; /* Space between product image and text */
+    max-width: 600px;
+  }
+
+  /* 2. TITLE STYLING */
+  .custom-image-style-layout h1, 
+  .custom-image-style-layout .h1 {
+    font-family: 'Instrument Serif', serif !important;
+    font-size: 42px !important;
+    text-transform: uppercase !important;
+    font-weight: 400 !important;
+    letter-spacing: 0.02em !important;
+    line-height: 1.1 !important;
+    margin-bottom: 12px !important;
+    color: #1b1b1b !important;
+  }
+
+  /* 3. PRICE STYLING */
+  .custom-image-style-layout .price, 
+  .custom-image-style-layout .product__price {
+    font-size: 18px !important;
+    color: #1b1b1b !important;
+    margin-bottom: 25px !important;
+    display: block !important;
+  }
+
+  /* 4. VARIANT PICKER - SQUARE BOXES */
+  .custom-image-style-layout .variant-picker__label {
+    font-weight: 600 !important;
+    font-size: 14px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .custom-image-style-layout .variant-input label {
+    border: 1px solid #1b1b1b !important;
+    border-radius: 0px !important; 
+    padding: 12px 18px !important;
+    min-width: 48px !important;
+    text-align: center !important;
+    font-size: 13px !important;
+    background: #fff !important;
+    margin-right: 8px !important;
+    cursor: pointer !important;
+  }
+
+  .custom-image-style-layout .variant-input input:checked + label {
+    background-color: #1b1b1b !important;
+    color: #ffffff !important;
+  }
+
+  /* 5. SIDE-BY-SIDE BUTTONS LAYOUT */
+  /* This targets the container holding both buttons */
+  .custom-image-style-layout .product-form__buttons {
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 12px !important;
+    width: 100% !important;
+    margin-top: 30px !important;
+    align-items: stretch !important;
+  }
+
+  /* Force each button container to take up 50% width */
+  .custom-image-style-layout .product-form__buttons > * {
+    flex: 1 !important;
+    margin: 0 !important;
+  }
+
+  /* ADD TO CART (Yellow) */
+  .custom-image-style-layout .button--add-to-cart,
+  .custom-image-style-layout [name="add"] {
+    background-color: #fdf2b8 !important;
+    color: #1b1b1b !important;
+    border: 1px solid #1b1b1b !important;
+    border-radius: 0px !important;
+    padding: 18px 5px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    width: 100% !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    height: 100% !important;
+    min-height: 55px !important;
+  }
+
+  /* BUY IT NOW (Black) */
+  .custom-image-style-layout .shopify-payment-button__button {
+    background-color: #1b1b1b !important;
+    color: #ffffff !important;
+    border-radius: 0px !important;
+    border: 1px solid #1b1b1b !important;
+    padding: 18px 5px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+    height: 100% !important;
+    min-height: 55px !important;
+    transition: opacity 0.2s ease;
+  }
+
+  .custom-image-style-layout .shopify-payment-button__button:hover {
+    background-color: #333 !important;
+  }
+
+  /* 6. RESPONSIVE MOBILE FIXES */
+  @media screen and (max-width: 749px) {
+    .custom-image-style-layout {
+      padding-left: 20px !important;
+      padding-right: 20px !important;
+    }
+    
+    /* Optional: Stack buttons on very small mobile screens if text wraps */
+    @media screen and (max-width: 400px) {
+      .custom-image-style-layout .product-form__buttons {
+        flex-direction: column !important;
+      }
+    }
+  }
+{% endstylesheet %}
+{% schema %}
+{
+  "name": "t:names.details",
+  "blocks": [
+    { "type": "@theme" },
+    { "type": "@app" },
+    { "type": "text" },
+    { "type": "icon" },
+    { "type": "image" },
+    { "type": "button" },
+    { "type": "video" },
+    { "type": "group" },
+    { "type": "spacer" },
+    { "type": "accordion" },
+    { "type": "product-recommendations" },
+    { "type": "price" },
+    { "type": "variant-picker" },
+    { "type": "buy-buttons" },
+    { "type": "product-description" },
+    { "type": "review" },
+    { "type": "accelerated-checkout" },
+    { "type": "_divider" },
+    { "type": "product-inventory" },
+    { "type": "product-custom-property" }
+  ],
+  "tag": null,
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:content.size"
+    },
+    {
+      "type": "select",
+      "id": "width",
+      "label": "t:settings.width",
+      "options": [
+        { "value": "fit-content", "label": "t:options.fit_content" },
+        { "value": "fill", "label": "t:options.fill" },
+        { "value": "custom", "label": "t:options.custom" }
+      ],
+      "default": "fill"
+    },
+    {
+      "type": "range",
+      "id": "custom_width",
+      "label": "t:settings.custom_width",
+      "min": 0, "max": 100, "step": 1, "unit": "%", "default": 100,
+      "visible_if": "{{ block.settings.width == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "height",
+      "label": "t:settings.height",
+      "options": [
+        { "value": "fit", "label": "t:options.fit_content" },
+        { "value": "fill", "label": "t:options.fill" }
+      ],
+      "default": "fit"
+    },
+    {
+      "type": "checkbox",
+      "id": "sticky_details_desktop",
+      "label": "t:settings.make_details_sticky_desktop",
+      "default": false
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:names.details"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,210 @@
+{% comment %}
+  Section: Collection Editorial Hero
+  Description: Full-width split layout (70/30 on desktop) with collection image edge-to-edge.
+{% endcomment %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
+{% style %}
+  .section-{{ section.id }}-padding {
+    padding-top: {{ section.settings.padding_top }}px;
+    padding-bottom: {{ section.settings.padding_bottom }}px;
+    background-color: {{ section.settings.bg_color }};
+    border-bottom: 1px solid {{ section.settings.text_color | color_modify: 'alpha', 0.15 }};
+  }
+
+  /* --- Container set to 100% width --- */
+  .ceh-container-{{ section.id }} {
+    width: 100%;
+    margin: 0;
+    display: grid;
+    grid-template-columns: 1fr; /* Mobile: stacked (100%) */
+  }
+
+  /* Desktop Layout: Split Grid (70% Image / 30% Text) */
+  @media screen and (min-width: 750px) {
+    .ceh-container-{{ section.id }} {
+      grid-template-columns: 7fr 3fr; 
+      /* Optional gap removed to allow text area to control its own padding */
+    }
+  }
+
+  /* --- Image Side --- */
+  .ceh-image-wrapper {
+    position: relative;
+    width: 100%;
+    /* Forces a nice cinematic ratio on mobile, adjusts natively on desktop */
+    aspect-ratio: 4 / 3; 
+    overflow: hidden;
+  }
+
+  @media screen and (min-width: 750px) {
+    .ceh-image-wrapper {
+      aspect-ratio: auto;
+      height: {{ section.settings.desktop_image_height }}px;
+    }
+  }
+
+  .ceh-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    object-position: center;
+  }
+
+  /* --- Text Side --- */
+  .ceh-text-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 20px 20px 0px 20px; 
+  }
+
+  @media screen and (min-width: 750px) {
+    .ceh-text-wrapper {
+      justify-content: center; 
+      padding: 0 5vw; /* Adds breathing room on the right side for desktop */
+    }
+  }
+
+  .ceh-title {
+    margin: 0;
+    font-family: 'Instrument Serif', serif;
+    color: {{ section.settings.text_color }};
+    font-size: {{ section.settings.font_size_mobile }}px;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+    display: flex;
+    align-items: flex-start;
+  }
+
+  @media screen and (min-width: 750px) {
+    .ceh-title {
+      font-size: {{ section.settings.font_size_desktop }}px;
+    }
+  }
+
+  .ceh-count {
+    font-family: var(--font-body-family, sans-serif);
+    font-size: 0.35em; /* Scales perfectly with the heading size */
+    margin-left: 8px;
+    margin-top: 5px;
+    font-weight: 300;
+    color: {{ section.settings.text_color }};
+    opacity: 0.8;
+  }
+{% endstyle %}
+
+<div class="section-{{ section.id }}-padding">
+  <div class="ceh-container-{{ section.id }}">
+    
+    <div class="ceh-image-wrapper">
+      {%- assign hero_image = section.settings.custom_image | default: collection.featured_image -%}
+      
+      {%- if hero_image != blank -%}
+        <img src="{{ hero_image | image_url: width: 2000 }}" 
+             alt="{{ collection.title | escape }}" 
+             class="ceh-image" 
+             loading="eager">
+      {%- else -%}
+        {{ 'collection-1' | placeholder_svg_tag: 'ceh-image placeholder-svg' }}
+      {%- endif -%}
+    </div>
+
+    <div class="ceh-text-wrapper">
+      <h1 class="ceh-title">
+        {{ collection.title | default: 'Collection' }}
+        <span class="ceh-count">{{ collection.all_products_count | default: '0' }}</span>
+      </h1>
+    </div>
+
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Collection Hero Split",
+  "tag": "section",
+  "templates": ["collection"],
+  "settings": [
+    {
+      "type": "paragraph",
+      "content": "This section automatically pulls the Collection Title and Product Count. It spans 100% of the screen width."
+    },
+    {
+      "type": "image_picker",
+      "id": "custom_image",
+      "label": "Custom Hero Image",
+      "info": "Overrides the default Collection Image. Connect this to a Metafield for unique images per collection!"
+    },
+    {
+      "type": "range",
+      "id": "desktop_image_height",
+      "label": "Desktop Image Height",
+      "min": 400, "max": 800, "step": 20, "default": 560, "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Typography & Colors"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#121212"
+    },
+    {
+      "type": "range",
+      "id": "font_size_desktop",
+      "label": "Desktop Title Size",
+      "min": 40, "max": 120, "step": 2, "default": 80, "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "font_size_mobile",
+      "label": "Mobile Title Size",
+      "min": 30, "max": 80, "step": 2, "default": 48, "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Spacing"
+    },
+    {
+      "type": "range", 
+      "id": "padding_top", 
+      "label": "Top Padding",
+      "min": 0, 
+      "max": 100, 
+      "step": 2, 
+      "default": 0, 
+      "unit": "px"
+    },
+    {
+      "type": "range", 
+      "id": "padding_bottom", 
+      "label": "Bottom Padding",
+      "min": 0, 
+      "max": 100, 
+      "step": 2, 
+      "default": 0, 
+      "unit": "px"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Collection Hero Split"
+    }
+  ]
+}
+{% endschema %}

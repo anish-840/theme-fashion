@@ -1,0 +1,488 @@
+{% comment %}
+  Section: Collection Hover Row (Sticky Scroll Stack)
+{% endcomment %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
+{% style %}
+  .section-{{ section.id }} {
+    position: relative;
+    background-color: {{ section.settings.bg_color }};
+    padding-top: {{ section.settings.padding_top }}px;
+    padding-bottom: {{ section.settings.padding_bottom }}px;
+    
+    --text-color: {{ section.settings.text_color }};
+    --overlay-color: {{ section.settings.overlay_color }};
+    --overlay-opacity: {{ section.settings.overlay_opacity | divided_by: 100.0 }};
+    --desktop-height: {{ section.settings.desktop_height }}px;
+    --font-size-desktop: {{ section.settings.font_size_desktop }}px;
+    --font-size-mobile: {{ section.settings.font_size_mobile }}px;
+    --mob-aspect: {{ section.settings.mobile_aspect_ratio }};
+    --mob-gap: {{ section.settings.mobile_image_gap }}px;
+    --mob-spacer-t: {{ section.settings.mob_spacer_top }}vh;
+    --mob-spacer-b: {{ section.settings.mob_spacer_bottom }}vh;
+  }
+
+  /* --- GLOBAL STYLES --- */
+  .chr-bg-item {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .chr-bg-item::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-color: var(--overlay-color);
+    opacity: var(--overlay-opacity);
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .chr-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transform: scale(1.06);
+    transition: transform 6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    will-change: transform;
+  }
+
+  .chr-bg-item.is-active .chr-image {
+    transform: scale(1);
+  }
+
+  .chr-text-item {
+    text-decoration: none;
+    color: var(--text-color);
+    display: inline-block;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    font-family: 'Instrument Serif', serif;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+  }
+
+  .chr-count {
+    font-size: 0.4em;
+    font-family: var(--font-body-family, sans-serif);
+    vertical-align: super;
+    position: relative;
+    top: -0.5em;
+    margin-left: 2px;
+    opacity: 0.8;
+  }
+
+  /* =========================================
+     DESKTOP LAYOUT (Wrapping Horizontal Row)
+     ========================================= */
+  @media screen and (min-width: 750px) {
+    .section-{{ section.id }} {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: var(--desktop-height);
+      overflow: hidden;
+    }
+    
+    .chr-bg-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .chr-bg-item {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    .chr-bg-item.is-active {
+      opacity: 1;
+      z-index: 2;
+    }
+
+    .chr-text-container {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap; 
+      justify-content: center;
+      align-items: center;
+      gap: clamp(15px, 3vw, 50px);
+      padding: 60px 40px; 
+      width: 100%;
+    }
+
+    .chr-text-item {
+      font-size: var(--font-size-desktop);
+      white-space: nowrap; 
+      opacity: 0.4;
+    }
+    
+    .chr-text-item.is-active { opacity: 1; }
+    .chr-text-container:hover .chr-text-item { opacity: 0.2; }
+    .chr-text-container .chr-text-item:hover { opacity: 1; }
+  }
+
+  /* =========================================
+     MOBILE LAYOUT (Sticky Text, Scrolling Images)
+     ========================================= */
+  @media screen and (max-width: 749px) {
+    .section-{{ section.id }} {
+      display: block;
+      position: relative;
+    }
+
+    /* 1. TEXT CONTAINER: Sticky fixed in viewport */
+    .chr-text-container {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      height: 100svh; /* Modern mobile full screen */
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 15px;
+      z-index: 10;
+      pointer-events: none; /* Let touches pass through to scroll */
+    }
+
+    .chr-text-item {
+      font-size: var(--font-size-mobile);
+      text-align: center;
+      opacity: 0.3; 
+      transform: translateX(0);
+      white-space: normal; 
+      pointer-events: auto; /* Make links clickable */
+    }
+
+    /* Text shifts to the right and lights up when active */
+    .chr-text-item.is-active {
+      opacity: 1;
+      transform: translateX(15px);
+    }
+    
+    /* 2. IMAGE CONTAINER: Scrolls up from behind the text */
+    .chr-bg-container {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      gap: var(--mob-gap);
+      margin-top: -100vh; /* Aligns the start of the scroll with the top of the text */
+      margin-top: -100svh; 
+      padding-top: var(--mob-spacer-t); /* Controlled spacer */
+      padding-bottom: var(--mob-spacer-b); /* Controlled spacer */
+    }
+
+    /* 3. IMAGES: Obey Aspect Ratio */
+    .chr-bg-item {
+      opacity: 1 !important; /* All images visible on mobile */
+      aspect-ratio: var(--mob-aspect);
+    }
+  }
+{% endstyle %}
+
+<div class="section-{{ section.id }} collection-hover-row" data-section-id="{{ section.id }}">
+  
+  <div class="chr-text-container">
+    {%- for block in section.blocks -%}
+      {%- assign coll = block.settings.collection -%}
+      <a href="{{ coll.url | default: '#' }}" 
+         class="chr-text-item {% if forloop.first %}is-active{% endif %} js-chr-text" 
+         data-index="{{ forloop.index0 }}"
+         {{ block.shopify_attributes }}>
+         {{ block.settings.title_override | default: coll.title | default: 'Collection Title' }}
+         <sup class="chr-count">{{ coll.all_products_count | default: '0' }}</sup>
+      </a>
+    {%- endfor -%}
+  </div>
+
+  <div class="chr-bg-container">
+    {%- for block in section.blocks -%}
+      {%- assign coll = block.settings.collection -%}
+      {%- assign desktop_img = block.settings.image_desktop | default: coll.featured_image -%}
+      {%- assign mobile_img = block.settings.image_mobile | default: desktop_img -%}
+      
+      <div class="chr-bg-item {% if forloop.first %}is-active{% endif %} js-chr-bg" data-index="{{ forloop.index0 }}">
+        <picture>
+          {%- if mobile_img -%}
+            <source media="(max-width: 749px)" srcset="{{ mobile_img | image_url: width: 800 }}">
+          {%- endif -%}
+          {%- if desktop_img -%}
+            <img src="{{ desktop_img | image_url: width: 2000 }}" alt="{{ coll.title | escape }}" class="chr-image" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}">
+          {%- else -%}
+             {{ 'collection-' | append: forloop.index | placeholder_svg_tag: 'chr-image placeholder-svg' }}
+          {%- endif -%}
+        </picture>
+      </div>
+    {%- endfor -%}
+  </div>
+
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const section = document.querySelector('.section-{{ section.id }}');
+    if (!section) return;
+
+    const textItems = section.querySelectorAll('.js-chr-text');
+    const bgItems = section.querySelectorAll('.js-chr-bg');
+    let isDesktop = window.innerWidth >= 750;
+
+    window.addEventListener('resize', () => {
+      isDesktop = window.innerWidth >= 750;
+    });
+
+    // --- DESKTOP HOVER LOGIC ---
+    textItems.forEach(item => {
+      item.addEventListener('mouseenter', () => {
+        if (!isDesktop) return; 
+        
+        const index = item.dataset.index;
+        
+        textItems.forEach(t => t.classList.remove('is-active'));
+        item.classList.add('is-active');
+
+        bgItems.forEach(bg => bg.classList.remove('is-active'));
+        const targetBg = section.querySelector(`.js-chr-bg[data-index="${index}"]`);
+        if (targetBg) targetBg.classList.add('is-active');
+      });
+    });
+
+    // --- MOBILE SCROLL LOGIC ---
+    // Watches the background images to see which one is in the center 10% of the screen
+    const observerOptions = {
+      root: null,
+      rootMargin: '-45% 0px -45% 0px', 
+      threshold: 0
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      if (isDesktop) return;
+
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const index = entry.target.dataset.index;
+          
+          // Animate the correct text item
+          textItems.forEach(t => t.classList.remove('is-active'));
+          const targetText = section.querySelector(`.js-chr-text[data-index="${index}"]`);
+          if (targetText) targetText.classList.add('is-active');
+          
+          // Trigger the subtle image zoom
+          bgItems.forEach(bg => bg.classList.remove('is-active'));
+          entry.target.classList.add('is-active');
+        }
+      });
+    }, observerOptions);
+
+    bgItems.forEach(item => observer.observe(item));
+  });
+</script>
+
+{% schema %}
+{
+  "name": "Collection Hover Row",
+  "tag": "section",
+  "max_blocks": 6,
+  "settings": [
+    {
+      "type": "range",
+      "id": "desktop_height",
+      "label": "Desktop Min Height",
+      "min": 400,
+      "max": 1000,
+      "step": 20,
+      "default": 600,
+      "unit": "px",
+      "info": "Sets the minimum height. It will expand if text drops to a new line."
+    },
+    {
+      "type": "header",
+      "content": "Typography"
+    },
+    {
+      "type": "range",
+      "id": "font_size_desktop",
+      "label": "Desktop Font Size",
+      "min": 24,
+      "max": 120,
+      "step": 2,
+      "default": 56,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "font_size_mobile",
+      "label": "Mobile Font Size",
+      "min": 20,
+      "max": 80,
+      "step": 2,
+      "default": 42,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Mobile Settings"
+    },
+    {
+      "type": "select",
+      "id": "mobile_aspect_ratio",
+      "label": "Mobile Image Aspect Ratio",
+      "options": [
+        { "value": "16/9", "label": "Landscape (16:9)" },
+        { "value": "4/3", "label": "Landscape (4:3)" },
+        { "value": "1/1", "label": "Square (1:1)" },
+        { "value": "4/5", "label": "Portrait (4:5)" },
+        { "value": "9/16", "label": "Portrait (9:16)" },
+        { "value": "auto", "label": "Original Image Ratio" }
+      ],
+      "default": "16/9"
+    },
+    {
+      "type": "range",
+      "id": "mobile_image_gap",
+      "label": "Gap between Scrolling Images",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 20,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "mob_spacer_top",
+      "label": "Mobile Top Scroll Spacer",
+      "info": "Creates the invisible scroll space before the first image hits the center text.",
+      "min": 0,
+      "max": 50,
+      "step": 5,
+      "default": 20,
+      "unit": "vh"
+    },
+    {
+      "type": "range",
+      "id": "mob_spacer_bottom",
+      "label": "Mobile Bottom Scroll Spacer",
+      "info": "Creates the invisible scroll space after the last image passes the center text.",
+      "min": 0,
+      "max": 50,
+      "step": 5,
+      "default": 20,
+      "unit": "vh"
+    },
+    {
+      "type": "header",
+      "content": "Colors"
+    },
+    {
+      "type": "color",
+      "id": "bg_color",
+      "label": "Background Color",
+      "default": "#121212"
+    },
+    {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#ffffff"
+    },
+    {
+      "type": "color",
+      "id": "overlay_color",
+      "label": "Image Overlay Color",
+      "default": "#000000"
+    },
+    {
+      "type": "range",
+      "id": "overlay_opacity",
+      "label": "Image Overlay Opacity",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 30,
+      "unit": "%"
+    },
+    {
+      "type": "header",
+      "content": "Section Padding"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Top Padding",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Bottom Padding",
+      "default": 0
+    }
+  ],
+  "blocks": [
+    {
+      "type": "collection",
+      "name": "Collection Item",
+      "settings": [
+        {
+          "type": "collection",
+          "id": "collection",
+          "label": "Select Collection"
+        },
+        {
+          "type": "text",
+          "id": "title_override",
+          "label": "Title Override (Optional)",
+          "info": "Leave blank to use the default collection title."
+        },
+        {
+          "type": "image_picker",
+          "id": "image_desktop",
+          "label": "Desktop Background Image",
+          "info": "Falls back to collection image if left empty."
+        },
+        {
+          "type": "image_picker",
+          "id": "image_mobile",
+          "label": "Mobile Background Image",
+          "info": "Falls back to Desktop Image if left empty. Portrait sizes recommended."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Collection Hover Row",
+      "blocks": [
+        { "type": "collection" },
+        { "type": "collection" },
+        { "type": "collection" },
+        { "type": "collection" },
+        { "type": "collection" }
+      ]
+    }
+  ]
+}
+{% endschema %}

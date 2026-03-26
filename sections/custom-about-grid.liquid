@@ -1,0 +1,198 @@
+<style>
+  .custom-about-grid-wrapper {
+    width: 100%;
+    background-color: transparent;
+  }
+
+  /* --- MOBILE: HORIZONTAL SCROLL CAROUSEL --- */
+  .custom-about-grid {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory !important; /* Forces the swipe to snap to each column */
+    gap: 1.5rem !important; /* Tighter gap between "slides" on mobile */
+    padding-left: 15px !important;
+    padding-right: 15px !important;
+    scroll-padding-left: 15px !important; /* Snaps column to the page edge */
+    box-sizing: border-box !important;
+    
+    /* Hide scrollbars for a cleaner, native app-like look */
+    scrollbar-width: none !important; 
+    -ms-overflow-style: none !important;
+    -webkit-overflow-scrolling: touch !important; /* Momentum scrolling for smooth swiping on iOS */
+  }
+
+  .custom-about-grid::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  /* Each column takes up 85% of the mobile screen so the next item peeks in */
+  .about-grid-left,
+  .about-grid-right {
+    flex: 0 0 85% !important; 
+    scroll-snap-align: start !important; /* Snaps the start of the element to the edge */
+    width: 100% !important;
+  }
+
+  /* --- DESKTOP: 2-COLUMN GRID --- */
+  @media screen and (min-width: 768px) {
+    .custom-about-grid {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      overflow-x: visible !important;
+      max-width: 1200px !important; 
+      margin: 0 auto !important;
+      gap: 4rem !important; /* Spacing between desktop columns */
+      padding-left: 20px !important;
+      padding-right: 20px !important;
+      scroll-padding-left: 0 !important;
+    }
+    
+    .about-grid-left,
+    .about-grid-right {
+      flex: auto !important; /* Removes mobile flex width on desktop */
+    }
+  }
+
+  /* Left Column Image Styling */
+  .about-grid-left {
+    height: 100% !important;
+  }
+
+  .about-grid-left img, 
+  .about-grid-left svg {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+    aspect-ratio: 4 / 5 !important; /* Tall portrait ratio */
+  }
+
+  /* Right Column Styling */
+  .about-grid-right {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 1.5rem !important; /* Gap between top image and text on mobile */
+    justify-content: flex-start !important;
+  }
+
+  @media screen and (min-width: 768px) {
+    .about-grid-right {
+      gap: 2.5rem !important; /* Desktop gap between image and text */
+    }
+  }
+
+  .about-grid-right img,
+  .about-grid-right svg {
+    width: 100% !important;
+    object-fit: cover !important;
+    display: block !important;
+    aspect-ratio: 1 / 1 !important; /* Square ratio for the top right image */
+  }
+
+  .about-grid-right h2 {
+    font-family: var(--FONT-STACK-HEADING, "Instrument Serif", serif) !important;
+    font-weight: var(--FONT-WEIGHT-HEADING, 400) !important;
+    /* Updated minimum size. Since each column is nearly full width on mobile, this font can be larger and more impactful. */
+    font-size: clamp(1.6rem, 3.5vw, 3.2rem) !important; 
+    text-transform: uppercase !important;
+    color: var(--COLOR-TEXT, #1b1b1b) !important;
+    line-height: 1.1 !important;
+    letter-spacing: -0.01em !important;
+    margin: 0 !important;
+    text-align: left !important;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .placeholder-svg {
+    background-color: #f4f4f4;
+    color: #999;
+  }
+</style>
+
+<div class="custom-about-grid-wrapper" style="padding-top: {{ section.settings.padding_top }}px; padding-bottom: {{ section.settings.padding_bottom }}px;">
+  <div class="custom-about-grid">
+    
+    <div class="about-grid-left">
+      {%- if section.settings.image_left != blank -%}
+        <img src="{{ section.settings.image_left | image_url: width: 1000 }}" alt="{{ section.settings.image_left.alt | escape }}" loading="lazy">
+      {%- else -%}
+        {{ 'collection-1' | placeholder_svg_tag: 'placeholder-svg' }}
+      {%- endif -%}
+    </div>
+
+    <div class="about-grid-right">
+      {%- if section.settings.image_right != blank -%}
+        <img src="{{ section.settings.image_right | image_url: width: 1000 }}" alt="{{ section.settings.image_right.alt | escape }}" loading="lazy">
+      {%- else -%}
+        {{ 'collection-2' | placeholder_svg_tag: 'placeholder-svg' }}
+      {%- endif -%}
+      
+      {%- if section.settings.heading_text != blank -%}
+        <h2>{{ section.settings.heading_text | newline_to_br }}</h2>
+      {%- endif -%}
+    </div>
+
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "About Image Grid",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Left Column"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_left",
+      "label": "Left Image (Tall)"
+    },
+    {
+      "type": "header",
+      "content": "Right Column"
+    },
+    {
+      "type": "image_picker",
+      "id": "image_right",
+      "label": "Right Image (Square)"
+    },
+    {
+      "type": "textarea",
+      "id": "heading_text",
+      "label": "Heading Text",
+      "default": "TIMELESS PIECES,\nEFFORTLESS LIVING, MADE\nFOR WOMEN WHO KNOW\nTHEMSELVES."
+    },
+    {
+      "type": "header",
+      "content": "Section Padding"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Top Padding",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Bottom Padding",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "unit": "px",
+      "default": 40
+    }
+  ],
+  "presets": [
+    {
+      "name": "About Image Grid"
+    }
+  ]
+}
+{% endschema %}

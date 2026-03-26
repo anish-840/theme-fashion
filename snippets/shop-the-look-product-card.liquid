@@ -1,0 +1,54 @@
+{%- assign custom_tag_text = product.metafields.custom.badge_text.value -%}
+{%- assign custom_tag_color = product.metafields.custom.badge_color.value | default: "#E0E0E0" -%}
+
+<div class="stl-product-card-{{ section.id }} js-em-product-card-{{ section.id }} {% if layout_context == 'modal' %}stl-modal-product-{{ section.id }}{% endif %}" 
+  data-card-id="{{ product.id }}"
+  data-handle="{{ product.handle }}"
+  {% if custom_tag_text != blank and layout_context != 'modal' %}style="--tag-bg: {{ custom_tag_color }};"{% endif %}>
+  
+  {%- if product.available == false -%}
+    <span class="stl-product-badge-{{ section.id }}" style="background-color: #E0E0E0 !important; color: #000000 !important;">SOLD OUT</span>
+  {%- elsif custom_tag_text != blank -%}
+    <span class="stl-product-badge-{{ section.id }}" style="background-color: {{ custom_tag_color }}; color: #000000;">{{ custom_tag_text }}</span>
+  {%- endif -%}
+
+  <div class="stl-product-image-container-{{ section.id }}">
+    <a href="{{ product.url }}" class="stl-card-link-{{ section.id }}" aria-label="View {{ product.title }}">
+      {%- if product.featured_image != blank -%}
+        <img class="stl-product-image-{{ section.id }}"
+             src="{{ product.featured_image | image_url: width: 600 }}"
+             alt="{{ product.featured_image.alt | escape }}"
+             loading="lazy"
+             width="300"
+             height="400"
+        />
+      {%- else -%}
+        {%- assign placeholder_class = 'stl-product-image-' | append: section.id | append: ' placeholder-svg' -%}
+        {{ 'product-1' | placeholder_svg_tag: placeholder_class }}
+      {%- endif -%}
+    </a>
+
+    <form action="/cart/add" method="post" enctype="multipart/form-data" class="stl-atc-form-{{ section.id }} js-product-form-special">
+      <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
+      <input type="hidden" name="quantity" value="1">
+      <button type="submit" name="add" class="atc-button-special-{{ section.id }} js-em-submit-{{ section.id }} {% unless product.available %}disabled{% endunless %}">
+        {%- if product.available -%}
+          ADD TO CART
+        {%- else -%}
+          SOLD OUT
+        {%- endif -%}
+      </button>
+    </form>
+  </div>
+
+  <div class="stl-product-info-{{ section.id }}">
+    <h4 class="stl-product-title-{{ section.id }}">
+      <a href="{{ product.url }}" style="color: inherit; text-decoration: none;">{{ product.title }}</a>
+    </h4>
+    <p class="stl-product-price-{{ section.id }}">{{ product.price | money }}</p>
+    
+    {%- if product.variants.size > 1 and layout_context != 'modal' -%}
+      <p style="font-size: 11px; color: #777; font-style: italic; margin-top: 3px;">Multiple colors available</p>
+    {%- endif -%}
+  </div>
+</div>

@@ -1,0 +1,293 @@
+{%- doc -%}
+  Renders a price filter.
+
+  @param {object} filter - The filter object to render.
+  @param {string} filter_style - The filter style, can be 'horizontal' or 'vertical'.
+  @param {boolean} [should_render_clear] - Whether to render the clear button.
+{%- enddoc -%}
+
+<accordion-custom
+  class="facets__item"
+  {% if filter_style == 'horizontal' %}
+    data-disable-animation-on-desktop="true"
+    data-close-with-escape="true"
+  {% endif %}
+
+  {% if filter_style == 'vertical' %}
+    open
+    open-by-default-on-mobile
+    open-by-default-on-desktop
+  {% endif %}
+>
+  <details
+    class="facets__panel"
+    {% if filter_style == 'horizontal' %}
+      data-auto-close-details="desktop"
+    {% endif %}
+    {% if filter_style == 'vertical' %}
+      open
+    {% endif %}
+  >
+    <summary
+      class="facets__summary custom-facet-summary"
+      data-testid="price-filter"
+    >
+      <span class="facets__label">{{ filter.label }}</span>
+      <facet-status-component class="facets__status">
+        <template ref="moneyFormat">{{ shop.money_format }}</template>
+        <span
+          class="hide-when-empty"
+          ref="facetStatus"
+          data-currency="{{ localization.country.currency.iso_code }}"
+          data-range-max="{{ filter.range_max | money_without_currency }}"
+        ></span>
+      </facet-status-component>
+      <span class="svg-wrapper icon-caret icon-animated">
+        {{- 'icon-caret.svg' | inline_asset_content -}}
+      </span>
+    </summary>
+    
+    <floating-panel-component
+      {% unless filter_style == 'vertical' %}
+        data-close-on-resize
+      {% endunless %}
+      class="facets__panel-content details-content{% if filter_style == 'horizontal' %} color-{{ settings.popover_color_scheme }}{% endif %}"
+    >
+      {% assign min_input_max_value = filter.max_value.value | default: filter.range_max %}
+      {% assign max_input_min_value = filter.min_value.value | default: 0 %}
+      {% assign range_max_clean = filter.range_max | money_without_currency | replace: ',', '' %}
+      {% assign min_val_clean = filter.min_value.value | money_without_currency | replace: ',', '' | default: 0 %}
+      {% assign max_val_clean = filter.max_value.value | money_without_currency | replace: ',', '' | default: range_max_clean %}
+
+      <price-facet-component
+        class="price-facet {%- if filter_style == 'horizontal' %} price-facet--horizontal{%- endif %}"
+        id="facet-inputs-{{ filter.param_name | escape | replace: '.', '-' }}"
+        data-money-format="{{ shop.money_format | strip_html }}"
+        data-currency="{{ localization.country.currency.iso_code }}"
+        on:change="/updatePriceFilterAndResults"
+      >
+        <div class="custom-price-slider-container">
+          <div class="custom-price-slider-track"></div>
+          <input 
+            type="range" 
+            min="0" 
+            max="{{ range_max_clean }}" 
+            value="{{ min_val_clean }}" 
+            class="custom-price-range-slider" 
+            id="slider-min-{{ filter.label | escape }}"
+          >
+          <input 
+            type="range" 
+            min="0" 
+            max="{{ range_max_clean }}" 
+            value="{{ max_val_clean }}" 
+            class="custom-price-range-slider" 
+            id="slider-max-{{ filter.label | escape }}"
+          >
+        </div>
+
+        <div class="custom-price-inputs-wrapper">
+          <div class="custom-price-field">
+            <span class="custom-price-currency">{{ cart.currency.symbol }}</span>
+            <input
+              class="custom-price-input"
+              name="{{ filter.min_value.param_name }}"
+              id="{{ filter.label | escape }}-GTE"
+              {%- if filter.min_value.value -%}
+                value="{{ min_val_clean }}"
+              {%- endif -%}
+              type="number"
+              placeholder="0"
+              data-min="0"
+              data-max="{{ min_input_max_value | money_without_currency | replace: ',', '' }}"
+              ref="minInput"
+              autocomplete="off"
+            >
+          </div>
+
+          <span class="custom-price-separator">-</span>
+
+          <div class="custom-price-field">
+            <span class="custom-price-currency">{{ cart.currency.symbol }}</span>
+            <input
+              class="custom-price-input"
+              name="{{ filter.max_value.param_name }}"
+              id="{{ filter.label | escape }}-LTE"
+              {%- if filter.max_value.value -%}
+                value="{{ max_val_clean }}"
+              {%- endif -%}
+              type="number"
+              placeholder="{{ range_max_clean }}"
+              data-min="{{ max_input_min_value | money_without_currency | replace: ',', '' }}"
+              data-max="{{ range_max_clean }}"
+              ref="maxInput"
+              autocomplete="off"
+            >
+          </div>
+        </div>
+      </price-facet-component>
+    </floating-panel-component>
+  </details>
+</accordion-custom>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const minSlider = document.getElementById('slider-min-{{ filter.label | escape }}');
+    const maxSlider = document.getElementById('slider-max-{{ filter.label | escape }}');
+    const minInput = document.getElementById('{{ filter.label | escape }}-GTE');
+    const maxInput = document.getElementById('{{ filter.label | escape }}-LTE');
+
+    if(minSlider && maxSlider && minInput && maxInput) {
+      minSlider.addEventListener('input', function() {
+        if (parseInt(minSlider.value) > parseInt(maxSlider.value)) minSlider.value = maxSlider.value;
+        minInput.value = minSlider.value;
+        minInput.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      maxSlider.addEventListener('input', function() {
+        if (parseInt(maxSlider.value) < parseInt(minSlider.value)) maxSlider.value = minSlider.value;
+        maxInput.value = maxSlider.value;
+        maxInput.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    }
+  });
+</script>
+
+{% stylesheet %}
+  /* ==========================================================
+     CUSTOM PRICE FILTER OVERRIDES FOR SCREENSHOT MATCHING
+     ========================================================== */
+  
+  /* Summary Header Match */
+  .custom-facet-summary {
+    border-bottom: 1px solid var(--COLOR-BORDER-LIGHT, #ebebeb) !important;
+    padding: 15px 0 !important;
+    margin-bottom: 25px !important;
+  }
+  
+  .custom-facet-summary .facets__label {
+    font-family: var(--FONT-STACK-BODY, "Space Grotesk", sans-serif) !important;
+    font-weight: 500 !important;
+    font-size: 14px !important;
+    color: var(--COLOR-TEXT, #1b1b1b) !important;
+  }
+
+  /* Range Slider Container */
+  .custom-price-slider-container {
+    position: relative;
+    width: 100%;
+    height: 20px;
+    margin-bottom: 25px;
+  }
+
+  /* The Black Track */
+  .custom-price-slider-track {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background-color: var(--COLOR-TEXT, #1b1b1b);
+    transform: translateY(-50%);
+    border-radius: 2px;
+    z-index: 1;
+  }
+
+  /* Overlapping Range Inputs */
+  .custom-price-range-slider {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    transform: translateY(-50%);
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    pointer-events: none;
+    z-index: 2;
+    margin: 0;
+  }
+
+  .custom-price-range-slider:focus {
+    outline: none;
+  }
+
+  /* The Black Thumbs */
+  .custom-price-range-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    pointer-events: auto;
+    width: 20px;
+    height: 20px;
+    background-color: var(--COLOR-TEXT, #1b1b1b);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .custom-price-range-slider::-moz-range-thumb {
+    pointer-events: auto;
+    width: 20px;
+    height: 20px;
+    background-color: var(--COLOR-TEXT, #1b1b1b);
+    border-radius: 50%;
+    cursor: pointer;
+    border: none;
+  }
+
+  /* Input Boxes Layout */
+  .custom-price-inputs-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .custom-price-separator {
+    color: var(--COLOR-TEXT, #1b1b1b);
+    font-family: var(--FONT-STACK-BODY, "Space Grotesk", sans-serif);
+    font-weight: 500;
+  }
+
+  /* The Input Box Design */
+  .custom-price-field {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    border: 1px solid var(--COLOR-TEXT, #1b1b1b);
+    background-color: #ffffff;
+    border-radius: 0px; /* Forces sharp corners */
+    height: 42px;
+    padding: 0 12px;
+  }
+
+  .custom-price-currency {
+    color: var(--COLOR-TEXT-LIGHT, #5e5e5e);
+    font-family: var(--FONT-STACK-BODY, "Space Grotesk", sans-serif);
+    font-size: 14px;
+    padding-right: 5px;
+  }
+
+  .custom-price-input {
+    width: 100%;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    text-align: right;
+    font-family: var(--FONT-STACK-BODY, "Space Grotesk", sans-serif);
+    color: var(--COLOR-TEXT, #1b1b1b);
+    font-size: 14px;
+    outline: none !important;
+    -moz-appearance: textfield;
+  }
+
+  /* Remove Native Number Spinners */
+  .custom-price-input::-webkit-outer-spin-button,
+  .custom-price-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .custom-price-input:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+{% endstylesheet %}

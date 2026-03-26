@@ -1,0 +1,292 @@
+{%- doc -%}
+  Renders a list or swatch filter.
+
+  @param {object} filter - The filter to render
+  @param {string} filter_style - The filter style ('horizontal' | 'vertical')
+  @param {number} active_value_count - The number of active values
+  @param {number} sectionId - The section ID
+  @param {boolean} [should_render_clear] - Whether to render the clear button
+  @param {boolean} [show_swatch_label] - Whether to show the swatch label
+  @param {boolean} [in_drawer] - Whether the filter is in a drawer
+{%- enddoc -%}
+
+{% liquid
+  assign is_swatch = false
+  assign swatch_index = filter.values | find_index: 'swatch'
+
+  if swatch_index != null
+    assign is_swatch = true
+  endif
+
+  assign is_image = false
+  if filter.presentation == 'image'
+    assign is_image = true
+  endif
+%}
+
+<accordion-custom
+  class="facets__item"
+  {% if filter_style == 'horizontal' %}
+    data-disable-animation-on-desktop="true"
+    data-close-with-escape="true"
+  {% endif %}
+
+  {% if filter_style == 'vertical' %}
+    open
+    open-by-default-on-mobile
+    open-by-default-on-desktop
+  {% endif %}
+  data-filter-param-name="{{ filter.param_name | escape | replace: '.', '-' }}"
+>
+  <details
+    id="Facet-Details-{{ sectionId }}-{{ filter.param_name | escape | replace: '.', '-' }}"
+    class="facets__panel"
+    {% if filter_style == 'horizontal' %}
+      data-auto-close-details="desktop"
+    {% endif %}
+    {% if filter_style == 'vertical' %}
+      open
+    {% endif %}
+  >
+    <summary class="facets__summary custom-facet-summary">
+      <span class="facets__label">{{ filter.label }}</span>
+
+      <div class="facets__status-wrapper">
+        <span class="svg-wrapper icon-caret icon-animated">
+          {{- 'icon-caret.svg' | inline_asset_content -}}
+        </span>
+      </div>
+    </summary>
+    <floating-panel-component
+      {% unless filter_style == 'vertical' %}
+        data-close-on-resize
+      {% endunless %}
+      class="facets__inputs facets__panel-content details-content{% if filter_style == 'horizontal' %} color-{{ settings.popover_color_scheme }}{% endif %}"
+      id="facet-inputs-{{ filter.param_name | escape | replace: '.', '-' }}"
+    >
+      <facet-inputs-component
+        on:change="/updateFilters"
+        id="facet-inputs-component-{{ filter.param_name | escape | replace: '.', '-' }}"
+      >
+        {% liquid
+          assign has_active_values = false
+          assign inital_visible_values = 10
+          if is_swatch
+            assign inital_visible_values = 22
+          endif
+          if is_image
+            assign inital_visible_values = 6
+          endif
+          assign max_visible_values = inital_visible_values | plus: 1
+          assign render_show_more = false
+          assign should_render_for_swatch = is_swatch
+          if is_swatch and show_swatch_label
+            assign should_render_for_swatch = false
+          endif
+          if filter.values.size > max_visible_values and should_render_for_swatch == false
+            assign render_show_more = true
+          endif
+        %}
+
+        <div
+          class="facets__inputs-wrapper"
+          ref="showMoreContent"
+        >
+          <ul
+            id="filters-list-{{ sectionId }}-{{ filter.param_name | escape | replace: '.', '-' }}"
+            class="facets__inputs-list list-unstyled"
+            name="{{ filter.label }}"
+          >
+            {%- for value in filter.values -%}
+              {% liquid
+                assign input_id = 'Filter-' | append: filter.param_name | escape | append: '-' | append: forloop.index | replace: '.', '-' | append: '-' | append: filter_style | append: '-' | append: in_drawer
+                assign is_disabled = false
+                if value.count == 0 and value.active == false
+                  assign is_disabled = true
+                endif
+                assign hidden_class = null
+                if forloop.index > inital_visible_values and render_show_more
+                  assign hidden_class = 'hidden'
+                  if filter_style == 'horizontal'
+                    assign hidden_class = 'mobile:hidden'
+                  endif
+                endif
+              %}
+              <li
+                data-skip-node-update="true"
+                class="facets__inputs-list-item {% if hidden_class %} {{ hidden_class }}{% endif %}"
+                {% if hidden_class %}
+                  ref="showMoreItems[]"
+                {% endif %}
+              >
+                {% if value.active %}
+                  {% assign has_active_values = true %}
+                {% endif %}
+
+                {% if is_swatch %}
+                  <div class="custom-facet-checkbox-wrapper {% if is_disabled %}disabled{% endif %}">
+                    <label class="custom-facet-checkbox" for="{{ input_id }}" on:pointerenter="/prefetchPage" on:pointerleave="/cancelPrefetchPage">
+                      <input
+                        type="checkbox"
+                        name="{{ value.param_name }}"
+                        value="{{ value.value }}"
+                        id="{{ input_id }}"
+                        {% if value.active %}checked{% endif %}
+                        {% if is_disabled %}disabled{% endif %}
+                        ref="facetInputs[]"
+                        class="custom-facet-checkbox__input"
+                      >
+                      <span class="custom-facet-checkbox__box"></span>
+                      
+                      <div class="custom-swatch-container">
+                        {%- if value.swatch -%}
+                          {% render 'swatch', swatch: value.swatch, mode: 'filter' %}
+                        {%- else -%}
+                          <span class="fallback-swatch" style="background-color: {{ value.label | split: ' ' | last | downcase }};"></span>
+                        {%- endif -%}
+                      </div>
+
+                      <span class="custom-facet-checkbox__text">{{ value.label }}</span>
+                    </label>
+                  </div>
+                {% else %}
+                  <div class="custom-facet-checkbox-wrapper {% if is_disabled %}disabled{% endif %}">
+                    <label class="custom-facet-checkbox" for="{{ input_id }}" on:pointerenter="/prefetchPage" on:pointerleave="/cancelPrefetchPage">
+                      <input
+                        type="checkbox"
+                        name="{{ value.param_name }}"
+                        value="{{ value.value }}"
+                        id="{{ input_id }}"
+                        {% if value.active %}checked{% endif %}
+                        {% if is_disabled %}disabled{% endif %}
+                        ref="facetInputs[]"
+                        class="custom-facet-checkbox__input"
+                      >
+                      <span class="custom-facet-checkbox__box"></span>
+                      <span class="custom-facet-checkbox__text">{{ value.label }}</span>
+                    </label>
+                  </div>
+                {% endif %}
+              </li>
+            {%- endfor -%}
+          </ul>
+        </div>
+      </facet-inputs-component>
+    </floating-panel-component>
+  </details>
+</accordion-custom>
+
+<style>
+  /* ==========================================================
+     CUSTOM CHECKBOX OVERRIDES FOR SCREENSHOT MATCHING
+     ========================================================== */
+  
+  /* Reset List Styles */
+  .facets__inputs-list {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .facets__inputs-list-item {
+    list-style: none !important;
+    margin: 0 !important;
+  }
+
+  /* Summary Headers (Product Type, Color, etc) */
+  .custom-facet-summary {
+    border-bottom: 1px solid var(--COLOR-BORDER-LIGHT, #ebebeb) !important;
+    padding: 15px 0 !important;
+    margin-bottom: 15px !important;
+  }
+  
+  .custom-facet-summary .facets__label {
+    font-family: var(--FONT-STACK-BODY, "Space Grotesk", sans-serif) !important;
+    font-weight: 500 !important;
+    font-size: 14px !important;
+    color: var(--COLOR-TEXT, #1b1b1b) !important;
+  }
+
+  /* Checkbox Row Container */
+  .custom-facet-checkbox {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    padding: 8px 0;
+    width: 100%;
+  }
+
+  /* Hide the native checkbox input visually but keep it functional */
+  .custom-facet-checkbox__input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+  }
+
+  /* Custom Square Checkbox Shape */
+  .custom-facet-checkbox__box {
+    height: 16px;
+    width: 16px;
+    min-width: 16px;
+    background-color: #fff;
+    border: 1px solid var(--COLOR-TEXT-LIGHT, #5e5e5e);
+    border-radius: 0px; 
+    display: inline-block;
+    position: relative;
+    margin-right: 12px;
+    transition: all 0.2s ease;
+  }
+
+  /* Checkmark Active State */
+  .custom-facet-checkbox__input:checked ~ .custom-facet-checkbox__box {
+    background-color: #fff;
+    border-color: var(--COLOR-TEXT, #1b1b1b);
+  }
+  
+  .custom-facet-checkbox__input:checked ~ .custom-facet-checkbox__box:after {
+    content: "";
+    position: absolute;
+    display: block;
+    left: 4px;
+    top: 1px;
+    width: 4px;
+    height: 9px;
+    border: solid var(--COLOR-TEXT, #1b1b1b);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+
+  /* Text Label Style */
+  .custom-facet-checkbox__text {
+    font-family: var(--FONT-STACK-BODY, "Space Grotesk", sans-serif);
+    font-size: 14px;
+    color: var(--COLOR-TEXT, #1b1b1b);
+    font-weight: 400;
+  }
+
+  /* Color Swatch Circle - Hooks into native app settings */
+  .custom-swatch-container {
+    margin-right: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .custom-swatch-container .swatch,
+  .fallback-swatch {
+    width: 16px !important;
+    height: 16px !important;
+    min-width: 16px !important;
+    border-radius: 50% !important;
+    border: 1px solid var(--COLOR-BORDER-LIGHT, #ebebeb) !important;
+    display: inline-block !important;
+    background-size: cover;
+    background-position: center;
+  }
+
+  /* Disabled State */
+  .custom-facet-checkbox-wrapper.disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+</style>

@@ -1,0 +1,201 @@
+{% style %}
+  /* 1. OUTER WRAPPER: Centers the entire block on the page */
+  .custom-text-block-{{ block.id }} {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: {{ block.settings.padding-block-start }}px {{ block.settings.padding-inline-end }}px {{ block.settings.padding-block-end }}px {{ block.settings.padding-inline-start }}px !important;
+
+    /* Logic to move the block container Left, Center, or Right */
+    {% if block.settings.custom_block_alignment == 'center' %}
+      align-items: center !important;
+      margin: 0 auto !important;
+    {% elsif block.settings.custom_block_alignment == 'right' %}
+      align-items: flex-end !important;
+      margin: 0 0 0 auto !important;
+    {% else %}
+      align-items: flex-start !important;
+      margin: 0 auto 0 0 !important;
+    {% endif %}
+
+    {% if block.settings.background %}
+      background-color: {{ block.settings.background_color }} !important;
+      border-radius: {{ block.settings.corner_radius }}px !important;
+    {% endif %}
+  }
+
+  /* 2. INNER CONTENT: Forces text alignment and width */
+  .custom-text-block-{{ block.id }} .rte-content,
+  .custom-text-block-{{ block.id }} .rte-content p,
+  .custom-text-block-{{ block.id }} .rte-content h1,
+  .custom-text-block-{{ block.id }} .rte-content h2,
+  .custom-text-block-{{ block.id }} .rte-content h3,
+  .custom-text-block-{{ block.id }} .rte-content h4,
+  .custom-text-block-{{ block.id }} .rte-content h5,
+  .custom-text-block-{{ block.id }} .rte-content h6,
+  .custom-text-block-{{ block.id }} .rte-content span,
+  .custom-text-block-{{ block.id }} .rte-content a {
+    width: 100% !important;
+    max-width: {{ block.settings.custom_max_width }}px !important;
+    line-height: {{ block.settings.custom_line_height }} !important;
+    
+    /* This forces the text to actually center/align */
+    text-align: {{ block.settings.custom_block_alignment }} !important; 
+    
+    /* Reset theme margins that push text left */
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    display: block !important;
+    word-break: break-word !important;
+
+    /* Typography settings */
+    {% if block.settings.type_preset == 'custom' %}
+      font-family: {{ block.settings.font }} !important;
+      font-size: {{ block.settings.font_size }} !important;
+      text-transform: {{ block.settings.case }} !important;
+      color: {{ block.settings.color }} !important;
+    {% else %}
+       color: {{ block.settings.color }} !important;
+    {% endif %}
+  }
+
+  /* Specific fix for Instrument Serif heading font */
+  {% if block.settings.font contains 'Instrument Serif' %}
+    .custom-text-block-{{ block.id }} .rte-content h1, 
+    .custom-text-block-{{ block.id }} .rte-content h2 {
+       font-family: 'Instrument Serif', serif !important;
+    }
+  {% endif %}
+{% endstyle %}
+
+<div class="custom-text-block-{{ block.id }}">
+  <div class="rte-content">
+    {{ block.settings.text }}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "t:names.text",
+  "settings": [
+    {
+      "type": "richtext",
+      "id": "text",
+      "label": "t:settings.text"
+    },
+    {
+      "type": "header",
+      "content": "Custom Overrides"
+    },
+    {
+      "type": "select",
+      "id": "custom_block_alignment",
+      "label": "Block & Text Alignment",
+      "options": [
+        { "value": "left", "label": "Left" },
+        { "value": "center", "label": "Center" },
+        { "value": "right", "label": "Right" }
+      ],
+      "default": "left"
+    },
+    {
+      "type": "range",
+      "id": "custom_max_width",
+      "label": "Max Text Width",
+      "min": 400,
+      "max": 1600,
+      "step": 50,
+      "unit": "px",
+      "default": 1200
+    },
+    {
+      "type": "range",
+      "id": "custom_line_height",
+      "label": "Line Height",
+      "min": 0.8,
+      "max": 2.5,
+      "step": 0.1,
+      "default": 1.6
+    },
+    {
+      "type": "header",
+      "content": "t:content.typography"
+    },
+    {
+      "type": "select",
+      "id": "type_preset",
+      "label": "t:settings.preset",
+      "options": [
+        { "value": "rte", "label": "t:options.default" },
+        { "value": "custom", "label": "t:options.custom" }
+      ],
+      "default": "rte"
+    },
+    {
+      "type": "select",
+      "id": "font",
+      "label": "t:settings.font",
+      "options": [
+        { "value": "var(--font-body--family)", "label": "t:options.body" },
+        { "value": "'Instrument Serif', serif", "label": "Instrument Serif" }
+      ],
+      "default": "var(--font-body--family)",
+      "visible_if": "{{ block.settings.type_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "font_size",
+      "label": "t:settings.size",
+      "options": [
+        { "value": "1rem", "label": "16px" },
+        { "value": "1.5rem", "label": "24px" },
+        { "value": "2rem", "label": "32px" },
+        { "value": "3rem", "label": "48px" },
+        { "value": "4.5rem", "label": "72px" }
+      ],
+      "default": "1rem",
+      "visible_if": "{{ block.settings.type_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "case",
+      "label": "t:settings.case",
+      "options": [
+        { "value": "none", "label": "t:options.default" },
+        { "value": "uppercase", "label": "t:options.uppercase" }
+      ],
+      "default": "none",
+      "visible_if": "{{ block.settings.type_preset == 'custom' }}"
+    },
+    {
+      "type": "select",
+      "id": "color",
+      "label": "t:settings.color",
+      "options": [
+        { "value": "var(--color-foreground)", "label": "t:options.text" },
+        { "value": "var(--color-foreground-heading)", "label": "t:options.heading" }
+      ],
+      "default": "var(--color-foreground)"
+    },
+    {
+      "type": "header",
+      "content": "t:content.appearance"
+    },
+    { "type": "checkbox", "id": "background", "label": "t:settings.background", "default": false },
+    { "type": "color", "id": "background_color", "label": "t:settings.background_color", "alpha": true, "default": "#00000026", "visible_if": "{{ block.settings.background }}" },
+    { "type": "range", "id": "corner_radius", "label": "t:settings.corner_radius", "default": 0, "min": 0, "max": 50, "step": 1, "visible_if": "{{ block.settings.background }}" },
+    { "type": "header", "content": "t:content.padding" },
+    { "type": "range", "id": "padding-block-start", "label": "t:settings.top", "min": 0, "max": 100, "step": 1, "unit": "px", "default": 0 },
+    { "type": "range", "id": "padding-block-end", "label": "t:settings.bottom", "min": 0, "max": 100, "step": 1, "unit": "px", "default": 0 },
+    { "type": "range", "id": "padding-inline-start", "label": "t:settings.left", "min": 0, "max": 100, "step": 1, "unit": "px", "default": 0 },
+    { "type": "range", "id": "padding-inline-end", "label": "t:settings.right", "min": 0, "max": 100, "step": 1, "unit": "px", "default": 0 }
+  ],
+  "presets": [
+    {
+      "name": "t:names.text",
+      "settings": { "text": "t:html_defaults.make_things_better_extended" }
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,782 @@
+{% comment %}
+  Section: Image Grid Tabs with Pro Quick View & Carousel Drawer
+{% endcomment %}
+
+{% style %}
+  .custom-grid-tabs {
+    --section-gap: 20px;
+    --card-border-radius: 0px; 
+    --tag-bg: #000000; 
+    
+    padding-top: {{ section.settings.padding_top }}px;
+    padding-bottom: {{ section.settings.padding_bottom }}px;
+    padding-left: {{ section.settings.padding_left }}px;
+    padding-right: {{ section.settings.padding_right }}px;
+    
+    color: var(--color-foreground);
+    background: var(--color-background);
+    
+    --tabs-right-padding: {{ section.settings.tabs_right_padding }}px;
+    --tabs-gap: {{ section.settings.tabs_gap }}px;
+    --heading-left-padding: {{ section.settings.heading_left_padding }}px; 
+  }
+
+  .custom-grid-tabs__header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 30px; flex-wrap: nowrap; }
+  
+  .custom-grid-tabs__title { 
+    margin: 0; 
+    padding-left: var(--heading-left-padding); 
+    font-family: var(--FONT-STACK-HEADING, 'Instrument Serif', serif);
+    font-style: var(--FONT-STYLE-HEADING, normal);
+    font-weight: var(--FONT-WEIGHT-HEADING, 400); 
+    letter-spacing: var(--LETTER-SPACING-HEADING, 0em);
+    line-height: 1.2;
+    text-transform: var(--FONT-UPPERCASE-HEADING, uppercase);
+    font-size: var(--font-heading-medium, 52px);
+    color: var(--text, #1b1b1b);
+    -webkit-font-smoothing: antialiased;
+    box-sizing: border-box;
+    overflow-wrap: break-word;
+  }
+
+  .custom-grid-tabs__tab-nav { display: flex; gap: var(--tabs-gap); margin-left: auto; padding-right: var(--tabs-right-padding); }
+  .custom-grid-tabs__tab-button { background: none; border: none; font-size: 1rem; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; color: rgb(var(--color-foreground) / 0.6); cursor: pointer; padding: 0 0 4px 0; position: relative; transition: color 0.3s ease; }
+  .custom-grid-tabs__tab-button:hover, .custom-grid-tabs__tab-button--active { color: var(--color-foreground); }
+  .custom-grid-tabs__tab-button--active::after { content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 1px; background-color: var(--color-foreground); }
+
+  /* CAROUSEL WRAPPER & ARROWS */
+  .carousel-wrapper { position: relative; width: 100%; }
+  .carousel-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 10; width: 44px; height: 44px; background-color: #FFFFFF; border: 1px solid #000000; border-radius: 0%; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.1); opacity: 0; transition: opacity 0.3s ease, visibility 0.3s ease, transform 0.2s ease; }
+  .carousel-wrapper:hover .carousel-arrow { opacity: 1; }
+  .carousel-wrapper:hover .carousel-arrow--hidden { opacity: 0 !important; visibility: hidden !important; }
+  .carousel-arrow:hover { transform: translateY(-50%) scale(1.05); }
+  .carousel-arrow svg { width: 20px; height: 20px; }
+  .carousel-arrow--left { left: -15px; }
+  .carousel-arrow--right { right: -15px; }
+  .carousel-arrow--hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  /* Grid Layout */
+  .custom-grid-tabs__grid { display: flex; gap: var(--section-gap); overflow-x: auto; scroll-snap-type: x mandatory; align-items: stretch; padding-bottom: 10px; scrollbar-width: none; -ms-overflow-style: none; }
+  .custom-grid-tabs__grid::-webkit-scrollbar { display: none; }
+
+  /* Category Card */
+  .category-card { flex: 0 0 85%; scroll-snap-align: start; background-size: cover; background-position: center; position: relative; overflow: hidden; height: auto; align-self: flex-start; aspect-ratio: var(--bg-aspect-ratio, 3/4); display: flex; flex-direction: column; justify-content: flex-end; padding: 30px; }
+  .custom-product-card { flex: 0 0 65%; scroll-snap-align: start; display: flex; flex-direction: column; position: relative; }
+
+  @media screen and (min-width: 990px) {
+    .carousel-arrow--left { left: 15px; } 
+    .carousel-arrow--right { right: 15px; }
+    .category-card { flex: 0 0 calc(32% - var(--section-gap)); }
+    .custom-product-card { flex: 0 0 calc(22.6% - var(--section-gap)); }
+  }
+
+  .category-card__link { position: absolute; inset: 0; z-index: 2; }
+  .category-card__content { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .category-card__heading { margin: 0; text-transform: uppercase; color: #FFFFFF !important; font-family: 'Instrument Serif', serif; font-size: 3rem; line-height: 1; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: normal; }
+  .category-card .category-card__button { font-size: 0.8rem; font-weight: bold; letter-spacing: 0.05em; text-transform: uppercase; background-color: #FFFFFF !important; color: #000000 !important; border: none; padding: 10px 16px !important; text-decoration: none !important; cursor: pointer; min-height: 0 !important; min-width: 0 !important; border-radius: 0; transition: 0.2s;}
+  .category-card .category-card__button:hover { background-color: #f4f4f4 !important;}
+
+  .custom-product-card__badge { position: absolute; top: 10px; left: 10px; z-index: 2; padding: 6px 12px; background-color: #F9E9B8; color: #000000 !important; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: bold;}
+  .custom-product-card__image-container { position: relative; overflow: hidden; margin-bottom: 15px; aspect-ratio: 3 / 4; }
+  .custom-product-card__image { width: 100%; height: 100%; object-fit: cover; object-position: center top; transition: transform 0.4s ease; }
+  .custom-product-card__image-container:hover .custom-product-card__image { transform: scale(1.03); }
+
+  /* QUICK VIEW TRIGGER BUTTON */
+  .custom-product-card__atc-form { position: absolute; bottom: 0; right: 0; z-index: 3; margin: 0; padding: 0; }
+  .custom-product-card .atc-button-special { background-color: #FFFFFF; color: #121212; border-top: 1px solid #e0e0e0; border-left: 1px solid #e0e0e0; border-bottom: none; border-right: none; padding: 10px 16px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s ease; font-size: 0.75rem; font-weight: bold; letter-spacing: 0.05em; text-transform: uppercase; }
+  .custom-product-card .atc-button-special:hover { background: #f4f4f4; border-color: #d0d0d0;}
+
+  /* TEXT INFO */
+  .custom-product-card__info { text-align: center; }
+  .custom-product-card__title { margin: 0 0 5px; font-size: 0.95rem; color: var(--color-foreground); text-decoration: none; font-weight: normal; }
+  .custom-product-card__price { font-size: 0.95rem; color: rgb(var(--color-foreground) / 0.8); margin: 0 0 5px; font-weight: normal; }
+  .custom-product-card__colors { font-size: 0.85rem; color: rgb(var(--color-foreground) / 0.6); margin: 0; font-style: italic; }
+
+  .custom-grid-tabs__tab-panel { display: none; }
+  .custom-grid-tabs__tab-panel--active { display: block; animation: fadeIn 0.4s ease-in; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  /* MOBILE FIXES */
+  @media screen and (max-width: 749px) {
+    .custom-grid-tabs { padding-left: calc({{ section.settings.padding_left }}px / 2); padding-right: calc({{ section.settings.padding_right }}px / 2); }
+    .custom-grid-tabs__header { flex-direction: column; align-items: flex-start; gap: 15px; }
+    .custom-grid-tabs__title { padding-left: 0; font-size: clamp(20px, 6.5vw, 26px) !important; white-space: normal; word-wrap: break-word; line-height: 1.1; width: 100%; max-width: 95%; text-wrap: balance; }
+    .custom-grid-tabs__tab-nav { margin-left: 0; padding-right: 0; width: 100%; border-bottom: 1px solid rgb(var(--color-foreground) / 0.1); padding-bottom: 10px; justify-content: flex-start; gap: 20px; }
+    .custom-grid-tabs__grid { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 15px; overflow-x: hidden; scroll-snap-type: none; }
+    .category-card { grid-column: span 2; flex: none; width: 100%; aspect-ratio: 0.8; margin-bottom: 10px; }
+    .custom-product-card { flex: none; width: 100%; scroll-snap-align: none; }
+    .custom-product-card__image-container { aspect-ratio: 3 / 4; }
+    .carousel-arrow { display: none !important; }
+  }
+
+  /* ========================================================= */
+  /* QUICK VIEW MODAL / BOTTOM SHEET CSS */
+  /* ========================================================= */
+  .sd-overlay-{{ section.id }} { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 2147483646; opacity: 0; visibility: hidden; transition: 0.3s ease; }
+  .sd-overlay-{{ section.id }}.is-active { opacity: 1; visibility: visible; }
+  .sd-drawer-{{ section.id }} { position: fixed; background: #fff; z-index: 2147483647; display: flex; flex-direction: column; box-shadow: -5px 0 20px rgba(0,0,0,0.15); transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+
+  /* Desktop Drawer Style */
+  @media screen and (min-width: 750px) {
+    .sd-drawer-{{ section.id }} { top: 0; right: 0; bottom: 0; width: 420px; transform: translateX(100%); }
+    .sd-drawer-{{ section.id }}.is-active { transform: translateX(0); }
+    .sd-header-{{ section.id }} { padding: 15px; display: flex; justify-content: flex-end; position: absolute; top:0; right:0; width:100%; z-index: 10;}
+    .sd-close-btn-{{ section.id }} { background: #fff; border: none; cursor: pointer; width: 36px; height: 36px; border-radius: 50%; display: flex; justify-content: center; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    .sd-title-{{ section.id }} { font-family: var(--font-heading-family, serif); font-size: 24px; line-height: 1.2; margin: 0 0 10px; text-transform: uppercase; color: #121212; font-weight: normal;}
+    .sd-info-{{ section.id }} { padding: 30px 25px; }
+  }
+
+  /* Mobile Bottom Sheet Style */
+  @media screen and (max-width: 749px) {
+    .sd-drawer-{{ section.id }} { top: auto; bottom: 0; right: 0; left: 0; width: 100%; height: auto; max-height: 90vh; transform: translateY(100%); border-radius: 16px 16px 0 0; }
+    .sd-drawer-{{ section.id }}.is-active { transform: translateY(0); }
+    .sd-header-{{ section.id }} { position: absolute; top: 15px; right: 15px; padding: 0; z-index: 10; }
+    .sd-close-btn-{{ section.id }} { background: transparent; border: none; box-shadow: none; cursor: pointer; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;}
+    .sd-title-{{ section.id }} { font-family: var(--font-heading-family, serif); font-size: 22px; line-height: 1.2; margin: 0 0 15px; text-transform: uppercase; color: #121212; padding-right: 25px; font-weight: normal;}
+    .sd-info-{{ section.id }} { padding: 25px 20px 10px; }
+    .sd-footer-{{ section.id }} { padding: 10px 20px 25px; border-top: none; background: #fff; }
+  }
+
+  .sd-close-btn-{{ section.id }} svg { width: 18px; height: 18px; color: #121212; }
+  .sd-body-{{ section.id }} { flex-grow: 1; overflow-y: auto; }
+  
+  /* DRAWER CAROUSEL STYLES */
+  .sd-image-wrapper-{{ section.id }} { width: 100%; background: #f4f4f4; position: relative; }
+  .sd-carousel-{{ section.id }} { position: relative; width: 100%; overflow: hidden; aspect-ratio: 3/4; }
+  .sd-carousel-track-{{ section.id }} { display: flex; transition: transform 0.3s ease-in-out; width: 100%; height: 100%; }
+  .sd-carousel-track-{{ section.id }} img { width: 100%; height: 100%; flex-shrink: 0; object-fit: cover; object-position: center top; }
+  .sd-carousel-arrow-{{ section.id }} { position: absolute; top: 50%; transform: translateY(-50%); background: #fff; border: 1px solid #ccc; width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 2; opacity: 0.8; transition: 0.2s; border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+  .sd-carousel-arrow-{{ section.id }}:hover { opacity: 1; }
+  .sd-arrow-prev-{{ section.id }} { left: 15px; }
+  .sd-arrow-next-{{ section.id }} { right: 15px; }
+  .sd-carousel-arrow-{{ section.id }}.is-hidden { display: none; }
+
+  /* Pricing Styles */
+  .sd-price-wrapper-{{ section.id }} { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 25px; padding-bottom: 20px; border-bottom: 1px solid #f0f0f0; }
+  .sd-price-current-{{ section.id }} { color: #C2185B; font-size: 14px; font-weight: 600; }
+  .sd-price-current-{{ section.id }}.no-sale { color: #121212; }
+  .sd-price-compare-{{ section.id }} { text-decoration: line-through; color: #777; font-size: 13px; }
+  .sd-badge-{{ section.id }} { background: #C2185B; color: #fff; padding: 4px 8px; font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* Swatch Options Styling matched to screenshot */
+  .sd-option-group-{{ section.id }} { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #f0f0f0; }
+  .sd-opt-header-{{ section.id }} { display: flex; justify-content: flex-start; gap: 8px; align-items: baseline; }
+  .sd-opt-title { font-size: 13px; font-weight: bold; color: #121212; margin: 0; }
+  .sd-opt-val-{{ section.id }} { font-size: 13px; color: #555; }
+  
+  .sd-swatch-container-{{ section.id }} { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sd-swatch-label-{{ section.id }} input { display: none; }
+  
+  /* Text display swatches (Size) */
+  .sd-swatch-display-{{ section.id }} { display: flex; align-items: center; justify-content: center; min-width: 44px; height: 40px; padding: 0 10px; border: 1px solid #e0e0e0; cursor: pointer; font-size: 13px; color: #121212; background: #fff; transition: 0.2s; font-weight: bold;}
+  .sd-swatch-label-{{ section.id }} input:checked + .sd-swatch-display-{{ section.id }} { border-color: #121212; outline: 1px solid #121212; }
+  
+  /* Color circle swatches */
+  .sd-swatch-color-{{ section.id }} { display: block; width: 32px; height: 32px; border-radius: 50%; border: 1px solid #e0e0e0; cursor: pointer; background: #fff; transition: 0.2s; box-shadow: inset 0 0 0 2px #fff;}
+  .sd-swatch-label-{{ section.id }} input:checked + .sd-swatch-color-{{ section.id }} { outline: 1px solid #121212; outline-offset: 2px; border-color: rgba(0,0,0,0.1); }
+
+  /* Footer & Button */
+  @media screen and (min-width: 750px) { .sd-footer-{{ section.id }} { padding: 20px 25px 30px; border-top: 1px solid #eee; background: #fff; } }
+  .sd-submit-btn-{{ section.id }} { width: 100%; padding: 16px; background: #F9E9B8; color: #121212; border: none; font-weight: bold; cursor: pointer; font-size: 14px; transition: opacity 0.2s; margin-bottom: 15px; display: flex; justify-content: center; align-items: center; gap: 6px; }
+  .sd-submit-btn-{{ section.id }}:hover { opacity: 0.8; }
+  .sd-submit-btn-{{ section.id }}:disabled { opacity: 0.5; cursor: not-allowed; }
+  .sd-full-link-{{ section.id }} { display: block; text-align: center; font-size: 13px; color: #121212; text-decoration: underline; opacity: 0.6; font-weight: normal;}
+{% endstyle %}
+
+<div class="custom-grid-tabs page-width">
+  <div class="custom-grid-tabs__header">
+    <h2 class="custom-grid-tabs__title h2">{{ section.settings.heading }}</h2>
+    
+    <div class="custom-grid-tabs__tab-nav">
+      {%- for block in section.blocks -%}
+        <button 
+          class="custom-grid-tabs__tab-button {% if forloop.first %}custom-grid-tabs__tab-button--active{% endif %}" 
+          data-tab-target="#Tab-{{ section.id }}-{{ forloop.index }}"
+          type="button">
+          {{ block.settings.tab_title }}
+        </button>
+      {%- endfor -%}
+    </div>
+  </div>
+
+  <div class="custom-grid-tabs__content">
+    {%- for block in section.blocks -%}
+      {%- assign collection = collections[block.settings.product_collection] -%}
+
+      <div class="custom-grid-tabs__tab-panel {% if forloop.first %}custom-grid-tabs__tab-panel--active{% endif %}" id="Tab-{{ section.id }}-{{ forloop.index }}">
+        
+        <div class="carousel-wrapper">
+          <button class="carousel-arrow carousel-arrow--left carousel-arrow--hidden" aria-label="Scroll Left">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10 12L6 8L10 4" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
+          <div class="custom-grid-tabs__grid">
+           <div class="category-card" 
+             {% if block.settings.card_image != blank %}
+             style="background-image: url('{{ block.settings.card_image | image_url: width: 1000 }}'); --bg-aspect-ratio: {{ block.settings.card_image.aspect_ratio }};"
+             {% else %}
+             style="background-image: url('{{ 'hero-apparel-3.placeholder.svg' | asset_url }}');"
+             {% endif %}
+            >
+              <a href="{{ block.settings.card_btn_link }}" class="category-card__link" aria-label="Go to {{ block.settings.card_heading }}"></a>
+
+              <div class="category-card__content">
+                <h3 class="category-card__heading h3">{{ block.settings.card_heading }}</h3>
+                <a href="{{ block.settings.card_btn_link }}" class="button category-card__button">
+                  {{ block.settings.card_btn_text }}
+                </a>
+              </div>
+            </div>
+
+            {%- if collection != blank and collection.products_count > 0 -%}
+              {%- for product in collection.products limit: section.settings.products_to_show -%}
+                
+                {%- assign custom_tag_text = product.metafields.custom.badge_text.value -%}
+                {%- assign custom_tag_color = product.metafields.custom.badge_color.value | default: "#000000" -%}
+
+                <div class="custom-product-card" {% if custom_tag_text != blank %}style="--tag-bg: {{ custom_tag_color }};"{% endif %}>
+                  
+                  {%- if product.available == false -%}
+                    <span class="custom-product-card__badge" style="background-color: #E0E0E0 !important; color: #000000 !important;">SOLD OUT</span>
+                  {%- elsif custom_tag_text != blank -%}
+                    <span class="custom-product-card__badge">{{ custom_tag_text }}</span>
+                  {%- endif -%}
+
+                  <div class="custom-product-card__image-container">
+                    <a href="{{ product.url }}" class="custom-product-card__product-link" aria-label="View {{ product.title }}">
+                      {%- if product.featured_media != blank -%}
+                        <img class="custom-product-card__image" src="{{ product.featured_media | image_url: width: 600 }}" alt="{{ product.featured_media.alt | escape }}" loading="lazy" width="300" height="400" />
+                      {%- else -%}
+                        {{ 'apparel-1' | placeholder_svg_tag: 'custom-product-card__image' }}
+                      {%- endif -%}
+                    </a>
+
+                    <div class="custom-product-card__atc-form">
+                      <button type="button" class="atc-button-special js-em-quickview-{{ section.id }}" data-handle="{{ product.handle }}" aria-label="Quick View" {% unless product.available %}disabled{% endunless %}>
+                        {%- if product.available -%}
+                          ADD TO CART
+                        {%- else -%}
+                          SOLD OUT
+                        {%- endif -%}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="custom-product-card__info">
+                    <h4 class="custom-product-card__title">
+                      <a href="{{ product.url }}" style="color: inherit; text-decoration: none;">{{ product.title }}</a>
+                    </h4>
+                    <p class="custom-product-card__price">{{ product.price | money }}</p>
+                    
+                    {%- assign color_variant_count = 0 -%}
+                    {%- for option in product.options_with_values -%}
+                      {%- assign option_name_handle = option.name | handle -%}
+                      {%- if option_name_handle == 'color' or option_name_handle == 'colour' -%}
+                        {%- assign color_variant_count = option.values.size -%}
+                      {%- endif -%}
+                    {%- endfor -%}
+
+                    {%- if color_variant_count > 1 -%}
+                      <p class="custom-product-card__colors">{{ color_variant_count }} colors</p>
+                    {%- endif -%}
+                  </div>
+                </div>
+              {%- endfor -%}
+            {%- endif -%}
+          </div>
+
+          <button class="carousel-arrow carousel-arrow--right" aria-label="Scroll Right">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M6 12L10 8L6 4" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+        </div>
+
+      </div>
+    {%- endfor -%}
+  </div>
+</div>
+
+<div id="SD-Overlay-{{ section.id }}" class="sd-overlay-{{ section.id }}"></div>
+<div id="SD-Drawer-{{ section.id }}" class="sd-drawer-{{ section.id }}">
+  <div class="sd-header-{{ section.id }}">
+    <button id="SD-Close-{{ section.id }}" class="sd-close-btn-{{ section.id }}" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+  </div>
+  <div class="sd-body-{{ section.id }}">
+    <div class="sd-image-wrapper-{{ section.id }}">
+      <div class="sd-carousel-{{ section.id }}">
+        <div class="sd-carousel-track-{{ section.id }}" id="SD-Carousel-Track-{{ section.id }}"></div>
+        <button class="sd-carousel-arrow-{{ section.id }} sd-arrow-prev-{{ section.id }}" id="SD-Arrow-Prev-{{ section.id }}" aria-label="Previous Image">❮</button>
+        <button class="sd-carousel-arrow-{{ section.id }} sd-arrow-next-{{ section.id }}" id="SD-Arrow-Next-{{ section.id }}" aria-label="Next Image">❯</button>
+      </div>
+    </div>
+    <div class="sd-info-{{ section.id }}">
+      <h2 id="SD-Title-{{ section.id }}" class="sd-title-{{ section.id }}"></h2>
+      <div id="SD-Price-{{ section.id }}" class="sd-price-wrapper-{{ section.id }}"></div>
+      <form id="SD-Form-{{ section.id }}">
+        <input type="hidden" name="id" id="SD-VariantId-{{ section.id }}" value="">
+        <input type="hidden" name="quantity" value="1">
+        <div id="SD-Options-{{ section.id }}"></div>
+      </form>
+    </div>
+  </div>
+  <div class="sd-footer-{{ section.id }}">
+    <button type="submit" form="SD-Form-{{ section.id }}" id="SD-Submit-{{ section.id }}" class="sd-submit-btn-{{ section.id }}">Add to cart</button>
+    <a id="SD-FullLink-{{ section.id }}" href="#" class="sd-full-link-{{ section.id }}">View full details</a>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const section = document.querySelector('.custom-grid-tabs');
+    const tabs = section.querySelectorAll('.custom-grid-tabs__tab-button');
+    const panels = section.querySelectorAll('.custom-grid-tabs__tab-panel');
+
+    // 1. Handle Tab Switching
+    tabs.forEach(tab => {
+      tab.addEventListener('click', function(e) {
+        e.preventDefault();
+        tabs.forEach(t => t.classList.remove('custom-grid-tabs__tab-button--active'));
+        this.classList.add('custom-grid-tabs__tab-button--active');
+        panels.forEach(p => p.classList.remove('custom-grid-tabs__tab-panel--active'));
+        
+        const targetId = this.getAttribute('data-tab-target');
+        const targetPanel = section.querySelector(targetId);
+        if (targetPanel) {
+          targetPanel.classList.add('custom-grid-tabs__tab-panel--active');
+          window.dispatchEvent(new Event('resize')); 
+        }
+      });
+    });
+
+    // 2. Handle Carousel Arrows for Grid
+    const carousels = section.querySelectorAll('.carousel-wrapper');
+    carousels.forEach(wrapper => {
+      const grid = wrapper.querySelector('.custom-grid-tabs__grid');
+      const leftBtn = wrapper.querySelector('.carousel-arrow--left');
+      const rightBtn = wrapper.querySelector('.carousel-arrow--right');
+
+      const updateButtons = () => {
+        if (grid.offsetWidth === 0) return; 
+        if (grid.scrollLeft <= 10) leftBtn.classList.add('carousel-arrow--hidden');
+        else leftBtn.classList.remove('carousel-arrow--hidden');
+        if (grid.scrollLeft >= grid.scrollWidth - grid.clientWidth - 10) rightBtn.classList.add('carousel-arrow--hidden');
+        else rightBtn.classList.remove('carousel-arrow--hidden');
+      };
+
+      grid.addEventListener('scroll', updateButtons);
+      window.addEventListener('resize', updateButtons);
+      setTimeout(updateButtons, 150);
+
+      leftBtn.addEventListener('click', () => { const cw = grid.querySelector('.custom-product-card').offsetWidth + 20; grid.scrollBy({ left: -cw, behavior: 'smooth' }); });
+      rightBtn.addEventListener('click', () => { const cw = grid.querySelector('.custom-product-card').offsetWidth + 20; grid.scrollBy({ left: cw, behavior: 'smooth' }); });
+    });
+
+    // ==========================================
+    // 3. QUICK VIEW & CART LOGIC WITH CAROUSEL
+    // ==========================================
+    const sectionId = '{{ section.id }}';
+    const overlay = document.getElementById(`SD-Overlay-${sectionId}`);
+    const drawer = document.getElementById(`SD-Drawer-${sectionId}`);
+    const closeBtn = document.getElementById(`SD-Close-${sectionId}`);
+    const form = document.getElementById(`SD-Form-${sectionId}`);
+    
+    let currentProductData = null;
+    let currentImageIndex = 0;
+    let totalImages = 0;
+
+    const formatMoney = (cents) => { return (cents / 100).toLocaleString('en-US', { style: 'currency', currency: window.Shopify?.currency?.active || 'USD' }); };
+    const closeDrawer = () => { drawer.classList.remove('is-active'); overlay.classList.remove('is-active'); document.body.style.overflow = ''; };
+    if(closeBtn) closeBtn.addEventListener('click', closeDrawer);
+    if(overlay) overlay.addEventListener('click', closeDrawer);
+
+    // Update Drawer Image Slider
+    const updateDrawerCarousel = () => {
+      const track = document.getElementById(`SD-Carousel-Track-${sectionId}`);
+      const prevBtn = document.getElementById(`SD-Arrow-Prev-${sectionId}`);
+      const nextBtn = document.getElementById(`SD-Arrow-Next-${sectionId}`);
+      if (!track) return;
+
+      track.style.transform = `translateX(-${currentImageIndex * 100}%)`;
+
+      if (totalImages <= 1) {
+        prevBtn.classList.add('is-hidden');
+        nextBtn.classList.add('is-hidden');
+      } else {
+        prevBtn.classList.toggle('is-hidden', currentImageIndex === 0);
+        nextBtn.classList.toggle('is-hidden', currentImageIndex === totalImages - 1);
+      }
+    };
+
+    // Attach Drawer Slider Listeners
+    document.getElementById(`SD-Arrow-Prev-${sectionId}`)?.addEventListener('click', () => {
+      if (currentImageIndex > 0) { currentImageIndex--; updateDrawerCarousel(); }
+    });
+    document.getElementById(`SD-Arrow-Next-${sectionId}`)?.addEventListener('click', () => {
+      if (currentImageIndex < totalImages - 1) { currentImageIndex++; updateDrawerCarousel(); }
+    });
+
+    document.querySelectorAll(`.js-em-quickview-${sectionId}`).forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const handle = this.dataset.handle;
+        const rootUrl = window.Shopify?.routes?.root || '/';
+        const originalText = this.innerText;
+        this.innerText = "...";
+
+        fetch(`${rootUrl}products/${handle}.js`)
+          .then(res => res.json())
+          .then(product => {
+            currentProductData = product;
+            document.getElementById(`SD-Title-${sectionId}`).innerText = product.title;
+            document.getElementById(`SD-FullLink-${sectionId}`).href = product.url;
+
+            // Initialize Drawer Images
+            const track = document.getElementById(`SD-Carousel-Track-${sectionId}`);
+            if (product.images && product.images.length > 0) {
+              totalImages = product.images.length;
+              track.innerHTML = product.images.map(img => `<img src="${img}" alt="${product.title}">`).join('');
+            } else if (product.featured_image) {
+              totalImages = 1;
+              track.innerHTML = `<img src="${product.featured_image}" alt="${product.title}">`;
+            } else {
+              totalImages = 0;
+              track.innerHTML = '';
+            }
+            currentImageIndex = 0;
+            updateDrawerCarousel();
+
+            // Setup Swatches
+            const optionsContainer = document.getElementById(`SD-Options-${sectionId}`);
+            if(optionsContainer) {
+              optionsContainer.innerHTML = '';
+              if (product.variants.length > 1) {
+                product.options.forEach((option) => {
+                  let isColor = option.name.toLowerCase().includes('color') || option.name.toLowerCase().includes('colour');
+                  let initialSelected = option.values[0];
+                  
+                  let html = `<div class="sd-option-group-${sectionId}">
+                                <div class="sd-opt-header-${sectionId}">
+                                  <label class="sd-opt-title">${option.name}</label>
+                                  <span id="SD-Opt-Val-${option.name.replace(/\s+/g, '-')}-${sectionId}" class="sd-opt-val-${sectionId}">${initialSelected}</span>
+                                </div>
+                                <div class="sd-swatch-container-${sectionId}">`;
+                  
+                  option.values.forEach((val, valIdx) => { 
+                    let checked = valIdx === 0 ? 'checked' : '';
+                    html += `<label class="sd-swatch-label-${sectionId}">
+                      <input type="radio" name="opt-${option.name.replace(/\s+/g, '-')}-${sectionId}" value="${val.replace(/"/g, '&quot;')}" data-opt-name="${option.name}" class="js-sd-opt-${sectionId}" ${checked}>`;
+                    if(isColor) {
+                       // Maps color string to a valid CSS background color (e.g. "Baby blue" -> "babyblue")
+                       let cssColor = val.toLowerCase().replace(/\s+/g, '');
+                       html += `<span class="sd-swatch-color-${sectionId}" title="${val}" style="background-color: ${cssColor};"></span>`;
+                    } else {
+                       html += `<span class="sd-swatch-display-${sectionId}">${val}</span>`;
+                    }
+                    html += `</label>`;
+                  });
+                  html += `</div></div>`;
+                  optionsContainer.insertAdjacentHTML('beforeend', html);
+                });
+                updateVariant();
+              } else {
+                document.getElementById(`SD-VariantId-${sectionId}`).value = product.variants[0].id;
+                updateButton(product.variants[0]);
+              }
+            }
+            overlay.classList.add('is-active');
+            drawer.classList.add('is-active');
+            document.body.style.overflow = 'hidden';
+          })
+          .finally(() => { this.innerText = originalText; });
+      });
+    });
+
+    const updateVariant = () => {
+      if(!currentProductData) return;
+      const checkedRadios = Array.from(document.querySelectorAll(`.js-sd-opt-${sectionId}:checked`));
+      const vals = checkedRadios.map(r => r.value);
+      const match = currentProductData.variants.find(v => vals.every((val, i) => v[`option${i + 1}`] === val));
+      
+      // Update selected value text display next to Title
+      checkedRadios.forEach(radio => {
+        const optName = radio.getAttribute('data-opt-name');
+        const displaySpan = document.getElementById(`SD-Opt-Val-${optName.replace(/\s+/g, '-')}-${sectionId}`);
+        if (displaySpan) displaySpan.innerText = radio.value;
+      });
+
+      if (match) {
+        document.getElementById(`SD-VariantId-${sectionId}`).value = match.id;
+        
+        // Update Price
+        let priceHtml = '';
+        if(match.compare_at_price > match.price) {
+           priceHtml += `<span class="sd-price-current-${sectionId}">${formatMoney(match.price)}</span>`;
+           priceHtml += `<s class="sd-price-compare-${sectionId}">${formatMoney(match.compare_at_price)}</s>`;
+           let disc = Math.round((match.compare_at_price - match.price) / match.compare_at_price * 100);
+           priceHtml += `<span class="sd-badge-${sectionId}">${disc}% OFF</span>`;
+        } else {
+           priceHtml += `<span class="sd-price-current-${sectionId} no-sale">${formatMoney(match.price)}</span>`;
+        }
+        document.getElementById(`SD-Price-${sectionId}`).innerHTML = priceHtml;
+
+        // Auto-Slide carousel if variant has an image assigned
+        if (match.featured_image && typeof match.featured_image.position === 'number') {
+           currentImageIndex = match.featured_image.position - 1;
+           updateDrawerCarousel();
+        }
+      }
+      updateButton(match);
+    };
+
+    const updateButton = (v) => {
+      const btn = document.getElementById(`SD-Submit-${sectionId}`);
+      if(!btn) return;
+      btn.disabled = !v || !v.available;
+      
+      if (!v) {
+        btn.innerText = "Unavailable";
+      } else if (!v.available) {
+        btn.innerText = "Sold Out";
+      } else {
+        let priceStr = formatMoney(v.price);
+        if(v.compare_at_price > v.price) {
+           btn.innerHTML = `ADD TO CART &bull; ${priceStr} <s style="opacity: 0.6; margin-left: 5px;">${formatMoney(v.compare_at_price)}</s>`;
+        } else {
+           btn.innerHTML = `ADD TO CART &bull; ${priceStr}`;
+        }
+      }
+    };
+
+    const optCont = document.getElementById(`SD-Options-${sectionId}`);
+    if(optCont) optCont.addEventListener('change', updateVariant);
+
+    if(form) {
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const btn = document.getElementById(`SD-Submit-${sectionId}`);
+        const variantId = document.getElementById(`SD-VariantId-${sectionId}`).value;
+        const rootUrl = window.Shopify?.routes?.root || '/';
+        
+        btn.innerText = "Adding...";
+        btn.disabled = true;
+
+        const nativeDrawer = document.querySelector('cart-drawer-component');
+        const headerSection = nativeDrawer ? nativeDrawer.closest('.shopify-section') : document.querySelector('.header-section');
+        const targetSectionId = headerSection ? headerSection.id.replace('shopify-section-', '') : 'header';
+
+        fetch(`${rootUrl}cart/add.js`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: variantId, quantity: 1, sections: targetSectionId, sections_url: window.location.pathname })
+        })
+        .then(res => res.json())
+        .then(response => {
+          closeDrawer();
+
+          if (response.sections && response.sections[targetSectionId]) {
+            const parsedHTML = new DOMParser().parseFromString(response.sections[targetSectionId], 'text/html');
+            const freshDrawer = parsedHTML.querySelector('cart-drawer-component');
+            if (nativeDrawer && freshDrawer) {
+               nativeDrawer.innerHTML = freshDrawer.innerHTML;
+               nativeDrawer.className = freshDrawer.className; 
+            }
+            const currentIcon = document.querySelector('cart-icon');
+            const freshIcon = parsedHTML.querySelector('cart-icon');
+            if (currentIcon && freshIcon) {
+               currentIcon.innerHTML = freshIcon.innerHTML;
+               currentIcon.className = freshIcon.className;
+            }
+          }
+
+          document.dispatchEvent(new CustomEvent('cart:updated', { bubbles: true, detail: { cart: response }}));
+
+          setTimeout(() => {
+            if (nativeDrawer) {
+              nativeDrawer.dispatchEvent(new CustomEvent('cart-drawer-component/open', { bubbles: true, composed: true }));
+              const triggerBtn = nativeDrawer.querySelector('[data-testid="cart-drawer-trigger"]');
+              if (triggerBtn) {
+                triggerBtn.dispatchEvent(new MouseEvent('click', { view: window, bubbles: true, cancelable: true }));
+              }
+            }
+          }, 50); 
+        })
+        .catch((err) => { 
+           console.error('Add to Cart Failed:', err);
+           window.location.href = `${rootUrl}cart`; 
+        })
+        .finally(() => { btn.disabled = false; });
+      });
+    }
+  });
+</script>
+
+{% schema %}
+{
+  "name": "Worn Again Grid Tabs",
+  "tag": "section",
+  "class": "custom-grid-tabs-section",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Section Title",
+      "default": "Worn, loved and worn again"
+    },
+    {
+      "type": "range",
+      "id": "products_to_show",
+      "label": "Maximum products to show",
+      "min": 3,
+      "max": 15,
+      "step": 1,
+      "default": 6
+    },
+    {
+      "type": "header",
+      "content": "Spacing"
+    },
+    {
+      "type": "range",
+      "id": "heading_left_padding",
+      "label": "Heading Distance From Left Edge",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "default": 0,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "tabs_right_padding",
+      "label": "Tabs Distance From Right Edge",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "default": 0,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "tabs_gap",
+      "label": "Space Between Tabs",
+      "min": 0,
+      "max": 100,
+      "step": 2,
+      "default": 24,
+      "unit": "px"
+    },
+    {
+      "type": "header",
+      "content": "Section Padding"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "label": "Padding Top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "default": 36,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "label": "Padding Bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "default": 36,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "padding_left",
+      "label": "Padding Left",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "default": 0,
+      "unit": "px"
+    },
+    {
+      "type": "range",
+      "id": "padding_right",
+      "label": "Padding Right",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "default": 0,
+      "unit": "px"
+    }
+  ],
+  "blocks": [
+    {
+      "name": "Collection Tab",
+      "type": "tab_data",
+      "limit": 2,
+      "settings": [
+        {
+          "type": "text",
+          "id": "tab_title",
+          "label": "Tab Navigation Label",
+          "default": "Bestsellers"
+        },
+        {
+          "type": "collection",
+          "id": "product_collection",
+          "label": "Collection for products"
+        },
+        {
+          "type": "image_picker",
+          "id": "card_image",
+          "label": "Background Image"
+        },
+        {
+          "type": "text",
+          "id": "card_heading",
+          "label": "Overlay Heading Text",
+          "default": "Most Loved"
+        },
+        {
+          "type": "text",
+          "id": "card_btn_text",
+          "label": "Button Text",
+          "default": "View Products"
+        },
+        {
+          "type": "url",
+          "id": "card_btn_link",
+          "label": "Link Location"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Worn Again Grid Tabs",
+      "blocks": [
+        {
+          "type": "tab_data",
+          "settings": {
+            "tab_title": "Bestsellers",
+            "card_heading": "Most Loved"
+          }
+        },
+        {
+          "type": "tab_data",
+          "settings": {
+            "tab_title": "New Arrivals",
+            "card_heading": "What's New"
+          }
+        }
+      ]
+    }
+  ]
+}
+{% endschema %}
